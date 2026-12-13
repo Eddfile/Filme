@@ -27,6 +27,8 @@ input::placeholder,textarea::placeholder{color:#819097}
 .btn-green{background:var(--green);border:1px solid #207c50;color:#fff;padding:3px 6px;font-size:9px;font-weight:700;letter-spacing:.1px;border-radius:2px;cursor:pointer}
 .btn-blue{background:var(--blue);border:1px solid #2778bd;color:#fff;padding:3px 6px;font-size:9px;font-weight:700;letter-spacing:.1px;border-radius:2px;cursor:pointer}
 .btn-mini{padding:4px 7px;font-size:9px}
+.backup-actions{align-items:center;margin-top:6px}
+.backup-actions .note{font-size:9px}
 .stats{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:10px;margin:9px 2px}
 .list{display:flex;flex-direction:column;gap:0}
 .movie{display:grid;grid-template-columns:62px minmax(0,1fr);gap:9px;background:transparent;border:0;border-top:1px solid var(--line);padding:11px 0 12px;min-height:100px}
@@ -38,9 +40,12 @@ input::placeholder,textarea::placeholder{color:#819097}
 .movietitle{font-size:13px;font-weight:800;letter-spacing:.2px}
 .status{font-size:8px;letter-spacing:.3px;border:1px solid #465267;color:#cbd5e4;background:#1d2431;padding:2px 5px;border-radius:2px;cursor:pointer}
 .status.watched{background:rgba(115,214,165,.13);border-color:rgba(115,214,165,.38);color:#9be0bf}
-.rating{font-size:10px;color:var(--gold);font-weight:700}
+.rating{font-size:10px;color:var(--gold);font-weight:700;white-space:nowrap;flex:0 0 auto}
 .meta{font-size:10px;color:#c4d0d4;line-height:1.3}
-.plot{font-size:10px;color:#d0d9dc;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rating-plot-line{display:flex;align-items:baseline;gap:7px;min-width:0;flex-wrap:wrap}
+.plot-inline{font-size:10px;color:#d0d9dc;line-height:1.3;flex:1 1 220px;min-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta-credits{font-size:10px;color:#c4d0d4;line-height:1.3;overflow-wrap:anywhere}
+.meta-credits .credit{color:#c4d0d4}
 .muted{color:var(--muted)}
 .links{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:1px}
 .rowactions{margin-left:auto;display:flex;gap:5px;align-items:center}
@@ -74,7 +79,7 @@ dialog::backdrop{background:#000b}
  header{padding:14px 10px}.brand{font-size:21px}main{padding:10px 8px 28px}.toolbar{padding:7px}
  .movie{grid-template-columns:56px minmax(0,1fr);gap:7px;padding:6px}
  .poster{width:56px;height:84px}.movietitle{font-size:12px}
- .plot{font-size:9px}.meta{font-size:9px}.rating{font-size:9px}
+ .plot-inline{font-size:9px;min-width:100px}.meta{font-size:9px}.meta-credits{font-size:9px}.rating{font-size:9px}
  .filters select{max-width:none;flex:1 1 82px}
  .stats{font-size:9px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}
  .headrow{gap:7px}.headrow .btn{padding:6px 7px;font-size:9px}
@@ -113,10 +118,16 @@ dialog::backdrop{background:#000b}
    <button class="btn primary" id="syncBtn">↻ SINCRONIZEAZĂ TOATE FILMELE</button>
    <span class="note">Postere, date IMDb și ploturi în română. Pornește automat dacă cheia OMDb este salvată.</span>
   </div>
+  <div class="filters backup-actions">
+   <button class="btn btn-mini" id="exportBtn" type="button">↓ EXPORTĂ COLECȚIA</button>
+   <button class="btn btn-mini" id="importBtn" type="button">↑ IMPORTĂ BACKUP</button>
+   <input id="importFile" type="file" accept=".json,application/json" hidden>
+   <span class="note">Transferă filmele, posterele, statusurile și favoritele între browsere/dispozitive.</span>
+  </div>
  </section>
  <div class="stats"><span id="count">0 filme</span><span id="sync">Salvare automată pe acest dispozitiv</span></div>
  <section id="list" class="list"></section>
- <footer>Catalogul se salvează automat în browserul acestui dispozitiv. Dacă cheia OMDb este deja salvată pe acest domeniu, sincronizarea pornește automat. Altfel, salvează cheia în butonul API IMDb și apasă sincronizare. Datele se completează prin OMDb; ploturile sunt traduse prin MyMemory. Traducerea gratuită anonimă are o limită zilnică; titlurile rămase pot fi reluate ulterior. Cheia OMDb rămâne salvată local în browser.</footer>
+ <footer>Catalogul se salvează local în browser. Cu backend-ul Cloudflare configurat, toți vizitatorii folosesc aceeași cheie OMDb păstrată ca secret pe server; altfel este disponibilă doar cheia locală de test. Ploturile sunt traduse prin MyMemory, care poate avea limite zilnice.</footer>
 </main>
 
 <dialog id="addDialog">
@@ -158,10 +169,17 @@ dialog::backdrop{background:#000b}
 <dialog id="apiDialog">
  <div class="modalhead"><strong>CONFIGURARE CĂUTARE IMDb</strong><button class="iconbtn" data-close="apiDialog">✕</button></div>
  <div class="modalbody">
-  <p class="note">Pentru căutarea automată după titlu și completarea posterului, ratingului, genurilor, rezumatului, regiei și actorilor este necesară o cheie OMDb API. OMDb furnizează câmpuri IMDb, inclusiv rating și voturi; nu este o integrare oficială directă cu site-ul IMDb.</p>
-  <div class="apihelp note" style="margin:10px 0">Poți solicita o cheie de la <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com/apikey.aspx</a>, apoi o introduci aici.</div>
-  <div class="keyrow"><input id="apiKey" type="password" placeholder="Cheia ta OMDb API"><button class="btn primary" id="saveKeyBtn">SALVEAZĂ</button></div>
-  <p class="note" style="margin-top:10px">Cheia este păstrată local în browserul tău. Nu o trimite nimănui. Poți folosi și adăugarea manuală fără cheie.</p>
+  <div id="sharedApiNote" class="note" hidden>
+   Site-ul folosește cheia OMDb comună, păstrată în backend. Vizitatorii nu trebuie să introducă sau să vadă cheia.
+  </div>
+  <div id="localApiControls">
+   <p class="note">Backend-ul comun nu este încă legat. Temporar, poți folosi cheia locală în acest browser. Pentru acces comun tuturor vizitatorilor, publică Worker-ul Cloudflare inclus în pachet, salvează cheia OMDb ca Secret în Worker și setează adresa lui în index.html.</p>
+   <div class="apihelp note" style="margin:10px 0">OMDb furnizează posterul, ratingul, voturile, genurile, regia și actorii. Cheia se păstrează în backend, nu în GitHub.</div>
+   <div class="keyrow"><input id="apiKey" type="password" placeholder="Cheie OMDb (doar pentru test local)"><button class="btn primary" id="saveKeyBtn">SALVEAZĂ LOCAL</button></div>
+   <div class="keyrow" style="margin-top:7px"><button class="btn primary" id="usePresetKeyBtn" type="button">ADAUGĂ CHEIA AUTOMAT</button></div>
+   <p id="apiKeyStatus" class="note" aria-live="polite" style="margin-top:7px">Apasă butonul pentru a salva cheia în acest browser.</p>
+   <p class="note" style="margin-top:7px;color:#ffb86b">Atenție: cheia inclusă în pagina publică poate fi văzută de vizitatori. Pentru o cheie comună și ascunsă, folosește backend-ul Cloudflare.</p>
+  </div>
  </div>
 </dialog>
 
@@ -192,6 +210,16 @@ dialog::backdrop{background:#000b}
 const STARTER = [{"id": "seed-1", "title": "The Pig, The Snake and The Pigeon", "year": 2023, "country": "Taiwan", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-2", "title": "Assassination", "year": 2015, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-3", "title": "The Spy Gone North", "year": 2018, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-4", "title": "New World", "year": 2013, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-5", "title": "Nameless Gangster: Rules of the Time", "year": 2012, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-6", "title": "Chinatown", "year": 1974, "country": "United States", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-7", "title": "City of God", "year": 2002, "country": "Brazil", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-8", "title": "Papillon", "year": null, "country": "", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-9", "title": "Incendies", "year": 2010, "country": "Canada", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-10", "title": "An Officer and a Spy", "year": 2019, "country": "France", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-11", "title": "The Connection", "year": 2014, "country": "France", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-12", "title": "Oldboy", "year": 2013, "country": "United States", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-13", "title": "Memories of Murder", "year": 2003, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-14", "title": "Oldboy", "year": 2003, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-15", "title": "The Chaser", "year": 2008, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-16", "title": "Mother", "year": 2009, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-17", "title": "The Case of Itaewon Homicide", "year": 2009, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-18", "title": "I Saw the Devil", "year": 2010, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-19", "title": "The Man from Nowhere", "year": 2010, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-20", "title": "Children...", "year": 2011, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-21", "title": "Silenced", "year": 2011, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-22", "title": "Hope", "year": 2013, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-23", "title": "Way Back Home", "year": 2013, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-24", "title": "Han Gong-ju", "year": 2013, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-25", "title": "A Hard Day", "year": 2014, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-26", "title": "The Classified File", "year": 2015, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-27", "title": "The Wailing", "year": 2016, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-28", "title": "1987: When the Day Comes", "year": 2017, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-29", "title": "Parasite", "year": 2019, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-30", "title": "Shiri", "year": 1999, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-31", "title": "Joint Security Area", "year": 2000, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-32", "title": "Silmido", "year": 2003, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-33", "title": "Secret Reunion", "year": 2010, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-34", "title": "The Berlin File", "year": 2013, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-35", "title": "Secretly, Greatly", "year": 2013, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-36", "title": "Commitment", "year": 2013, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-37", "title": "The Age of Shadows", "year": 2016, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-38", "title": "Confidential Assignment", "year": 2017, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-39", "title": "Steel Rain", "year": 2017, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-40", "title": "Hunt", "year": 2022, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-41", "title": "Phantom", "year": 2023, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-42", "title": "Taxi Driver", "year": 2017, "country": "South Korea", "kind": "Serial", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-43", "title": "The Man Standing Next", "year": 2020, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-44", "title": "Escape from Mogadishu", "year": 2021, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-45", "title": "The Point Men", "year": 2023, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-46", "title": "Ransomed", "year": 2023, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-47", "title": "12.12: The Day", "year": 2023, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-48", "title": "A Bittersweet Life", "year": 2005, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-49", "title": "Humint", "year": 2026, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-50", "title": "Missing You", "year": 2016, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-51", "title": "Dead to Rights", "year": 2025, "country": "China", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-52", "title": "Forgotten", "year": 2017, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-53", "title": "The Battle at Lake Changjin", "year": 2021, "country": "China", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-54", "title": "The Volunteers: To the War", "year": 2023, "country": "China", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-55", "title": "Sniper (Ju ji shou)", "year": 2022, "country": "China", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-56", "title": "Shoplifters", "year": 2018, "country": "Japan", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}, {"id": "seed-57", "title": "The Front Line", "year": 2011, "country": "South Korea", "kind": "", "genre": "", "plot": "", "director": "", "mainActor": "", "actors": "", "rating": "", "votes": "", "poster": "", "ytsUrl": "", "subsUrl": "", "imdbId": "", "watched": false, "favorite": false}];
 const STORAGE_KEY = "my_movies_collection_v1";
 const API_KEY_KEY = "my_movies_omdb_key";
+// Cheie presetată cerută pentru completare rapidă în browser.
+// NOTĂ: orice cheie inclusă în JavaScript-ul unui site public poate fi inspectată.
+const PRESET_OMDB_KEY = "2412a3ad";
+// După publicarea Worker-ului Cloudflare, pune aici adresa lui workers.dev.
+// Exemplu: https://my-movies-omdb.contul-tau.workers.dev
+const OMDB_PROXY_URL = "PASTE_CLOUDFLARE_WORKER_URL_HERE";
+function hasSharedOmdbProxy(){
+ return /^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(OMDB_PROXY_URL.trim());
+}
+function omdbReady(){return hasSharedOmdbProxy() || !!currentApiKey();}
 const countryNames = {
  "South Korea":"Coreea de Sud","Taiwan":"Taiwan","United States":"SUA","Brazil":"Brazilia",
  "Canada":"Canada","France":"Franța","China":"China","Japan":"Japonia","United Kingdom":"Marea Britanie",
@@ -253,11 +281,10 @@ function render(){
  const list=document.getElementById("list");
  if(!arr.length){list.innerHTML='<div class="empty">Nu există rezultate pentru filtrele selectate.</div>';return;}
  list.innerHTML=arr.map(m=>{
-  const country=m.country?`${flag(m.country)} ${esc(countryLabel(m.country))}`:"";
   const genre=m.genre?` · ${esc(m.genre.toUpperCase())}`:"";
-  const flagGenre=m.country?`${flag(m.country)}${genre}`:"🌍${genre}";
-  const rating=m.rating?`<div class="rating">★ ${esc(m.rating)} IMDb${m.votes?` · ${esc(m.votes)} voturi`:""}</div>`:"";
-  const plot=m.plot?`<div class="plot">${esc(m.plot)}</div>`:'<div class="plot muted">Detaliile filmului pot fi completate din IMDb sau manual.</div>';
+  const flagGenre=m.country?`${flag(m.country)}${genre}`:`🌍${genre}`;
+  const rating=m.rating?`<span class="rating">★ ${esc(m.rating)} IMDb${m.votes?` · ${esc(m.votes)} voturi`:""}</span>`:"";
+  const plot=m.plot?`<span class="plot-inline" title="${esc(m.plot)}">${esc(m.plot)}</span>`:'<span class="plot-inline muted">Plot indisponibil.</span>';
   const director=m.director?`Regie: ${esc(m.director)}`:"Regie: —";
   const actor=m.mainActor?` · ${esc(m.mainActor)}`:"";
   const links=`<div class="links"><button class="btn-green" ${m.ytsUrl?`data-open="${esc(m.ytsUrl)}"`:"disabled"}>↓ YTS TORRENT</button><button class="btn-blue" ${m.subsUrl?`data-open="${esc(m.subsUrl)}"`:"disabled"}>CC SUBTITRARE</button></div>`;
@@ -266,10 +293,8 @@ function render(){
    <div class="poster">${poster}</div>
    <div class="info">
     <div class="titleline"><span class="movietitle">${titleText(m)}</span><button class="status ${m.watched?"watched":""}" data-watch="${m.id}">${m.watched?"VIZIONAT":"DE VĂZUT"}</button>${m.kind?`<span class="status">${esc(m.kind.toUpperCase())}</span>`:""}<span class="rowactions"><button class="iconbtn ${m.favorite?"fav":""}" title="Favorite" data-fav="${m.id}">${m.favorite?"★":"☆"}</button><button class="iconbtn" title="Editează" data-edit="${m.id}">✎</button></span></div>
-    ${rating}
-    <div class="meta">${flagGenre}</div>
-    ${plot}
-    <div class="meta">${director}${actor}</div>
+    <div class="rating-plot-line">${rating}${plot}</div>
+    <div class="meta-credits">${flagGenre} · <span class="credit">${director}${actor}</span></div>
     ${links}
    </div>
   </article>`;
@@ -300,13 +325,18 @@ function clearAdd(){
 }
 function currentApiKey(){return localStorage.getItem(API_KEY_KEY)||"";}
 async function omdb(params){
- const key=currentApiKey();
- if(!key)throw new Error("Mai întâi introdu cheia OMDb API din butonul «API IMDb».");
- const url=new URL("https://www.omdbapi.com/");
- url.searchParams.set("apikey",key);
+ let url;
+ if(hasSharedOmdbProxy()){
+  url=new URL(OMDB_PROXY_URL.trim());
+ }else{
+  const key=currentApiKey();
+  if(!key)throw new Error("Backend-ul OMDb comun nu este configurat. Pentru test local, introdu cheia din API IMDb.");
+  url=new URL("https://www.omdbapi.com/");
+  url.searchParams.set("apikey",key);
+ }
  Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
- const response=await fetch(url.toString());
- if(!response.ok)throw new Error("Nu s-a putut contacta serviciul de căutare.");
+ const response=await fetch(url.toString(),{method:"GET",headers:{"Accept":"application/json"}});
+ if(!response.ok)throw new Error(`Serviciul OMDb a răspuns cu ${response.status}. Verifică backend-ul comun.`);
  const data=await response.json();
  if(data.Response==="False")throw new Error(data.Error||"Nu am găsit rezultate.");
  return data;
@@ -322,6 +352,15 @@ function firstYear(value){
 }
 function cleanSearchTitle(title){
  return String(title||"").replace(/\s*\([^)]*\)\s*/g," ").replace(/\s+/g," ").trim();
+}
+const MANUAL_IMDB_OVERRIDES = {"theconnection|2014":"tt2935564"};
+function manualImdbId(movie){
+ const key=`${titleKey(cleanSearchTitle(movie.title))}|${firstYear(movie.year)}`;
+ return MANUAL_IMDB_OVERRIDES[key]||"";
+}
+function needsManualCorrection(movie){
+ const forced=manualImdbId(movie);
+ return !!forced && movie.imdbId!==forced;
 }
 function chooseOmdbResult(movie, results){
  const wanted=titleKey(cleanSearchTitle(movie.title));
@@ -339,6 +378,9 @@ function chooseOmdbResult(movie, results){
  return null;
 }
 async function findOmdbDetails(movie){
+ // Corecții explicite pentru titluri ambigue din colecție.
+ const forcedId=manualImdbId(movie);
+ if(forcedId)return await omdb({i:forcedId,plot:"short"});
  // Cea mai sigură cale: căutare directă după titlu + an (OMDb t=...), apoi verificare.
  if(movie.imdbId && /^tt\d+$/i.test(movie.imdbId)){
   return await omdb({i:movie.imdbId,plot:"short"});
@@ -381,6 +423,20 @@ async function findOmdbDetails(movie){
 }
 function isMissing(value){
  return value===undefined||value===null||String(value).trim()===""||String(value).trim()==="N/A";
+}
+function overwriteMetadataFromOmdb(movie,d){
+ movie.imdbId=d.imdbID||movie.imdbId;
+ if(!isMissing(d.Title))movie.title=d.Title;
+ if(!isMissing(d.Year)){const y=firstYear(d.Year);if(y)movie.year=Number(y);}
+ if(!isMissing(d.Country))movie.country=d.Country.split(",")[0].trim();
+ if(!isMissing(d.Genre))movie.genre=d.Genre;
+ if(!isMissing(d.imdbRating))movie.rating=d.imdbRating;
+ if(!isMissing(d.imdbVotes))movie.votes=d.imdbVotes;
+ if(!isMissing(d.Poster))movie.poster=d.Poster;
+ if(!isMissing(d.Director))movie.director=d.Director;
+ const actors=!isMissing(d.Actors)?d.Actors:"";
+ if(actors){movie.actors=actors;movie.mainActor=actors.split(",")[0].trim();}
+ if(!isMissing(d.Plot)){movie.plotOriginal=d.Plot;movie.plot=d.Plot;movie.plotLanguage="en";}
 }
 function fillMissingFromOmdb(movie,d){
  if(isMissing(movie.imdbId)&&!isMissing(d.imdbID))movie.imdbId=d.imdbID;
@@ -446,10 +502,9 @@ function needsOmdbMetadata(movie){
 let collectionSyncing=false;
 async function syncCollection(){
  if(collectionSyncing)return;
- if(!currentApiKey()){
-  document.getElementById("sync").textContent="Lipsește cheia OMDb. Apasă «API IMDb», introdu cheia și salvează.";
+ if(!omdbReady()){
+  document.getElementById("sync").textContent="Backend-ul OMDb comun nu este încă configurat. Pentru test local, folosește API IMDb.";
   openDialog("apiDialog");
-  document.getElementById("apiKey").value="";
   return;
  }
  if(!movies.length){
@@ -472,9 +527,10 @@ async function syncCollection(){
    const movie=movies[i];
    document.getElementById("sync").textContent=`Sincronizare ${i+1}/${total}: ${movie.title}…`;
    try{
-    if(needsOmdbMetadata(movie)){
+    if(needsOmdbMetadata(movie) || needsManualCorrection(movie)){
      const details=await findOmdbDetails(movie);
-     fillMissingFromOmdb(movie,details);
+     if(needsManualCorrection(movie))overwriteMetadataFromOmdb(movie,details);
+     else fillMissingFromOmdb(movie,details);
      if(!isMissing(movie.poster))matched++;
      else metadataErrors.push(`${movie.title}: OMDb nu are poster.`);
     }
@@ -567,18 +623,86 @@ function saveEdit(){
  m.year=m.year?Number(m.year):null;
  persist();render();closeDialog("editDialog");
 }
+function exportCollection(){
+ const payload={app:"MY MOVIES",version:1,exportedAt:new Date().toISOString(),movies};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ const date=new Date().toISOString().slice(0,10);
+ a.href=url;a.download=`my-movies-backup-${date}.json`;
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ document.getElementById("sync").textContent=`Backup exportat: ${movies.length} filme.`;
+}
+function normalTitle(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();}
+function importCollectionFile(file){
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const parsed=JSON.parse(String(reader.result||""));
+   const incoming=Array.isArray(parsed)?parsed:(Array.isArray(parsed.movies)?parsed.movies:null);
+   if(!incoming||!incoming.length||incoming.some(m=>!m||typeof m!=="object"||!m.title)){
+    throw new Error("Fișierul nu conține o colecție MY MOVIES validă.");
+   }
+   let added=0,updated=0;
+   for(const source of incoming){
+    const item={...source};
+    let target=movies.find(m=>item.id&&m.id===item.id);
+    if(!target&&item.imdbId)target=movies.find(m=>m.imdbId&&m.imdbId===item.imdbId);
+    if(!target){
+     const title=normalTitle(item.title),year=String(item.year||"");
+     target=movies.find(m=>normalTitle(m.title)===title&&String(m.year||"")===year);
+    }
+    if(target){
+     for(const [key,value] of Object.entries(item)){
+      if(value!==undefined&&value!==null&&value!=="")target[key]=value;
+     }
+     updated++;
+    }else{
+     if(!item.id)item.id="import-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+     movies.push(item);added++;
+    }
+   }
+   persist();render();
+   document.getElementById("sync").textContent=`Import reușit: ${added} adăugate, ${updated} actualizate.`;
+   alert(`Import reușit!\nFilme adăugate: ${added}\nFilme actualizate: ${updated}\nColecția existentă a fost păstrată.`);
+  }catch(err){
+   alert("Nu am putut importa backupul: "+err.message);
+  }finally{
+   document.getElementById("importFile").value="";
+  }
+ };
+ reader.onerror=()=>alert("Nu am putut citi fișierul selectat.");
+ reader.readAsText(file);
+}
 function resetFilters(){
  ["q","country","year","genre","actor","statusFilter"].forEach(id=>document.getElementById(id).value="");
  document.getElementById("sort").value="ratingDesc";render();
 }
 
+document.getElementById("exportBtn").addEventListener("click",exportCollection);
+document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
+document.getElementById("importFile").addEventListener("change",e=>importCollectionFile(e.target.files&&e.target.files[0]));
 document.getElementById("addBtn").addEventListener("click",()=>{clearAdd();openDialog("addDialog");});
 document.getElementById("syncBtn").addEventListener("click",syncCollection);
-document.getElementById("apiBtn").addEventListener("click",()=>{document.getElementById("apiKey").value=currentApiKey();openDialog("apiDialog");});
+document.getElementById("apiBtn").addEventListener("click",()=>{
+ const shared=hasSharedOmdbProxy();
+ document.getElementById("sharedApiNote").hidden=!shared;
+ document.getElementById("localApiControls").hidden=shared;
+ document.getElementById("apiKey").value=shared?"":currentApiKey();
+ openDialog("apiDialog");
+});
 document.getElementById("saveKeyBtn").addEventListener("click",()=>{
  const key=document.getElementById("apiKey").value.trim();
  if(key)localStorage.setItem(API_KEY_KEY,key);else localStorage.removeItem(API_KEY_KEY);
+ document.getElementById("apiKeyStatus").textContent=key?"Cheia a fost salvată în acest browser.":"Cheia locală a fost ștearsă.";
  closeDialog("apiDialog");
+});
+document.getElementById("usePresetKeyBtn").addEventListener("click",()=>{
+ const input=document.getElementById("apiKey");
+ input.value=PRESET_OMDB_KEY;
+ localStorage.setItem(API_KEY_KEY,PRESET_OMDB_KEY);
+ document.getElementById("apiKeyStatus").textContent="Cheia a fost adăugată și salvată în acest browser. Poți închide fereastra și folosi căutarea.";
 });
 document.getElementById("lookupBtn").addEventListener("click",searchTitles);
 document.getElementById("lookupTitle").addEventListener("keydown",e=>{if(e.key==="Enter")searchTitles();});
@@ -607,11 +731,11 @@ document.getElementById("results").addEventListener("click",e=>{
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>closeDialog(b.dataset.close)));
 render();
 // Auto-sync: same GitHub Pages origin means the previously saved OMDb key remains available.
-if(currentApiKey() && movies.some(needsOmdbMetadata)){
+if(omdbReady() && movies.some(m=>needsOmdbMetadata(m)||needsManualCorrection(m))){
  document.getElementById("sync").textContent="Cheie OMDb găsită. Sincronizarea începe automat…";
  setTimeout(syncCollection,700);
-}else if(!currentApiKey() && movies.some(needsOmdbMetadata)){
- document.getElementById("sync").textContent="Pentru postere: apasă API IMDb, salvează cheia OMDb, apoi sincronizarea pornește automat la reîncărcare.";
+}else if(!omdbReady() && movies.some(m=>needsOmdbMetadata(m)||needsManualCorrection(m))){
+ document.getElementById("sync").textContent="Pentru folosirea comună, configurează backend-ul Cloudflare cu cheia OMDb. Pentru test local, poți salva cheia doar în acest browser.";
 }
 </script>
 </body>
