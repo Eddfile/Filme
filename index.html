@@ -111,12 +111,12 @@ dialog::backdrop{background:#000b}
   </div>
   <div class="filters sync-actions">
    <button class="btn primary" id="syncBtn">↻ SINCRONIZEAZĂ TOATE FILMELE</button>
-   <span class="note">Postere, date IMDb și ploturi în română. Se completează câmpurile lipsă.</span>
+   <span class="note">Postere, date IMDb și ploturi în română. Pornește automat dacă cheia OMDb este salvată.</span>
   </div>
  </section>
  <div class="stats"><span id="count">0 filme</span><span id="sync">Salvare automată pe acest dispozitiv</span></div>
  <section id="list" class="list"></section>
- <footer>Catalogul se salvează automat în browserul acestui dispozitiv. Butonul de sincronizare completează datele lipsă prin OMDb și încearcă traducerea ploturilor în română prin MyMemory. Traducerea gratuită anonimă are o limită zilnică; titlurile rămase pot fi reluate ulterior. Cheia OMDb rămâne salvată local în browser.</footer>
+ <footer>Catalogul se salvează automat în browserul acestui dispozitiv. Dacă cheia OMDb este deja salvată pe acest domeniu, sincronizarea pornește automat. Altfel, salvează cheia în butonul API IMDb și apasă sincronizare. Datele se completează prin OMDb; ploturile sunt traduse prin MyMemory. Traducerea gratuită anonimă are o limită zilnică; titlurile rămase pot fi reluate ulterior. Cheia OMDb rămâne salvată local în browser.</footer>
 </main>
 
 <dialog id="addDialog">
@@ -339,33 +339,44 @@ function chooseOmdbResult(movie, results){
  return null;
 }
 async function findOmdbDetails(movie){
+ // Cea mai sigură cale: căutare directă după titlu + an (OMDb t=...), apoi verificare.
  if(movie.imdbId && /^tt\d+$/i.test(movie.imdbId)){
   return await omdb({i:movie.imdbId,plot:"short"});
  }
  const type=movie.kind==="Serial"?"series":"movie";
  const searchTitle=cleanSearchTitle(movie.title);
+ const wanted=titleKey(searchTitle);
+ if(!wanted)throw new Error("Titlul este gol.");
+ try{
+  const params={t:searchTitle,type,plot:"short"};
+  if(movie.year)params.y=String(movie.year);
+  const direct=await omdb(params);
+  const directTitle=titleKey(direct.Title);
+  const directYear=firstYear(direct.Year);
+  if(directTitle===wanted && (!movie.year || directYear===String(movie.year))) return direct;
+ }
+ catch(_){ /* Continuăm cu căutarea în listă. */ }
+
  let searchData;
  try{
   const params={s:searchTitle,type,page:"1"};
   if(movie.year)params.y=String(movie.year);
   searchData=await omdb(params);
  }catch(firstError){
-  if(!movie.year)throw firstError;
   searchData=await omdb({s:searchTitle,type,page:"1"});
  }
  let chosen=chooseOmdbResult(movie,searchData.Search||[]);
- if(!chosen && movie.year){
-  try{
-   const retry=await omdb({s:searchTitle,type,page:"1"});
-   chosen=chooseOmdbResult(movie,retry.Search||[]);
-  }catch(_){}
+ if(!chosen){
+  // Unele titluri au punctuație/subtitluri diferite în baza de date.
+  const relaxed=await omdb({s:searchTitle,type,page:"1"});
+  chosen=chooseOmdbResult(movie,relaxed.Search||[]);
  }
  if(!chosen){
   throw new Error(movie.year
-   ? `Nu am găsit o potrivire sigură pentru „${movie.title}” (${movie.year}).`
-   : `Titlul „${movie.title}” este ambiguu sau nu are o potrivire sigură.`);
+   ? `Nu am găsit o potrivire exactă pentru „${movie.title}” (${movie.year}).`
+   : `Titlul „${movie.title}” este ambiguu sau nu are o potrivire exactă.`);
  }
- await pause(220);
+ await pause(180);
  return await omdb({i:chosen.imdbID,plot:"short"});
 }
 function isMissing(value){
@@ -436,7 +447,7 @@ let collectionSyncing=false;
 async function syncCollection(){
  if(collectionSyncing)return;
  if(!currentApiKey()){
-  document.getElementById("sync").textContent="Introdu cheia OMDb din butonul API IMDb înainte de sincronizare.";
+  document.getElementById("sync").textContent="Lipsește cheia OMDb. Apasă «API IMDb», introdu cheia și salvează.";
   openDialog("apiDialog");
   document.getElementById("apiKey").value="";
   return;
@@ -450,6 +461,13 @@ async function syncCollection(){
  const total=movies.length;
  let completed=0,matched=0,translatedCount=0,metadataErrors=[],translationBlocked=false;
  try{
+  document.getElementById("sync").textContent="Verific cheia OMDb…";
+  try{
+   await omdb({t:"Inception",y:"2010",type:"movie",plot:"short"});
+  }catch(error){
+   document.getElementById("sync").textContent=`OMDb nu acceptă cheia sau conexiunea: ${error.message}. Verifică cheia în «API IMDb».`;
+   return;
+  }
   for(let i=0;i<total;i++){
    const movie=movies[i];
    document.getElementById("sync").textContent=`Sincronizare ${i+1}/${total}: ${movie.title}…`;
@@ -457,21 +475,18 @@ async function syncCollection(){
     if(needsOmdbMetadata(movie)){
      const details=await findOmdbDetails(movie);
      fillMissingFromOmdb(movie,details);
-     matched++;
+     if(!isMissing(movie.poster))matched++;
+     else metadataErrors.push(`${movie.title}: OMDb nu are poster.`);
     }
    }catch(error){
-    metadataErrors.push(`${movie.title}${movie.year?` (${movie.year})`:""}`);
+    metadataErrors.push(`${movie.title}${movie.year?` (${movie.year})`:""}: ${error.message||"eroare OMDb"}`);
    }
    const original=movie.plotOriginal||(movie.plotLanguage!=="ro" && movie.plot?movie.plot:"");
    if(original && movie.plotLanguage!=="ro" && !translationBlocked){
     try{
      movie.plotOriginal=movie.plotOriginal||original;
      const romanian=await translatePlotToRomanian(original);
-     if(romanian){
-      movie.plot=romanian;
-      movie.plotLanguage="ro";
-      translatedCount++;
-     }
+     if(romanian){movie.plot=romanian;movie.plotLanguage="ro";translatedCount++;}
     }catch(error){
      translationBlocked=true;
      if(!movie.plotLanguage)movie.plotLanguage="en";
@@ -479,17 +494,16 @@ async function syncCollection(){
    }
    completed++;
    persist();
-   if(i%3===0 || i===total-1)render();
+   render();
    await pause(180);
   }
-  render();
   const translatedPending=movies.filter(m=>m.plotOriginal && m.plotLanguage!=="ro").length;
-  let summary=`Gata: ${completed}/${total} titluri verificate · ${matched} completate din OMDb · ${translatedCount} ploturi traduse.`;
+  let summary=`Gata: ${completed}/${total} verificate · ${matched} filme cu poster/date preluate · ${translatedCount} ploturi traduse.`;
   if(metadataErrors.length){
-   summary+=` Fără potrivire sigură (${metadataErrors.length}): ${metadataErrors.slice(0,5).join(", ")}${metadataErrors.length>5?"…":""}.`;
+   summary+=` Probleme (${metadataErrors.length}): ${metadataErrors.slice(0,4).join(" | ")}${metadataErrors.length>4?" | …":""}.`;
   }
   if(translationBlocked || translatedPending){
-   summary+=` ${translatedPending} ploturi încă netraduse; traducerea poate fi reluată mai târziu (serviciul are limită zilnică sau poate fi temporar indisponibil).`;
+   summary+=` ${translatedPending} ploturi rămase în engleză; serviciul de traducere poate fi la limită. Posterelor nu le este afectată sincronizarea.`;
   }
   document.getElementById("sync").textContent=summary;
  }finally{
@@ -592,6 +606,13 @@ document.getElementById("results").addEventListener("click",e=>{
 });
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>closeDialog(b.dataset.close)));
 render();
+// Auto-sync: same GitHub Pages origin means the previously saved OMDb key remains available.
+if(currentApiKey() && movies.some(needsOmdbMetadata)){
+ document.getElementById("sync").textContent="Cheie OMDb găsită. Sincronizarea începe automat…";
+ setTimeout(syncCollection,700);
+}else if(!currentApiKey() && movies.some(needsOmdbMetadata)){
+ document.getElementById("sync").textContent="Pentru postere: apasă API IMDb, salvează cheia OMDb, apoi sincronizarea pornește automat la reîncărcare.";
+}
 </script>
 </body>
 </html>
